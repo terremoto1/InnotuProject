@@ -1,4 +1,5 @@
 using GestionCitasData.Context;
+using GestionCitasData.Helpers;
 using GestionCitasData.Models;
 using Microsoft.EntityFrameworkCore;
 namespace GestionCitasData.Services;
@@ -43,6 +44,9 @@ public class CitaService
 
     public async Task<(Cita? Cita, string? Error)> ReservarAsync(DateOnly fecha, TimeOnly hora, int tramiteId, string nombre, string? email, int? usuarioId)
     {
+        email = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
+        if (email is not null && !ValidacionHelper.EmailValido(email)) return (null, "El correo no es válido.");
+
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         if (fecha < hoy) return (null, "No se puede reservar en una fecha pasada.");
         if (fecha == hoy && hora <= TimeOnly.FromDateTime(DateTime.Now)) return (null, "Esa hora ya ha pasado.");

@@ -33,6 +33,9 @@ const Api = (() => {
     reservar: cita => req('POST', '/api/citas', cita),
     misCitas: () => req('GET', '/api/citas/mias'),
     citas: fecha => req('GET', '/api/citas' + (fecha ? `?fecha=${fecha}` : '')),
-    cancelar: id => req('DELETE', `/api/citas/${id}`)
+    cancelar: id => req('DELETE', `/api/citas/${id}`),
+    // Registro de eventos (admin)
+    eventos: tipo => req('GET', '/api/eventos' + (tipo ? `?tipo=${encodeURIComponent(tipo)}` : '')),
+    tiposEvento: () => req('GET', '/api/eventos/tipos')
   };
 })();

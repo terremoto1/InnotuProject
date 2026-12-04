@@ -1,3 +1,4 @@
+using GestionCitas.Helper;
 using GestionCitas.Models;
 using GestionCitasData.Models;
 using GestionCitasData.Services;
@@ -9,7 +10,8 @@ namespace GestionCitas.Controllers.Api;
 public class TramitesApiController : ControllerBase
 {
     private readonly TramiteService _svc;
-    public TramitesApiController(TramiteService svc) => _svc = svc;
+    private readonly AuditoriaService _audit;
+    public TramitesApiController(TramiteService svc, AuditoriaService audit) { _svc = svc; _audit = audit; }
 
     /// <summary>Trámites activos. Con ?todos=true (solo admin) incluye los inactivos.</summary>
     [HttpGet]
@@ -30,20 +32,30 @@ public class TramitesApiController : ControllerBase
     public async Task<IActionResult> Crear(TramiteRequest r)
     {
         var (t, error) = await _svc.CrearAsync(Mapear(r));
-        return t is null ? BadRequest(new ApiError(error!)) : CreatedAtAction(nameof(Obtener), new { id = t.Id }, TramiteDto.De(t));
+        if (t is null) return BadRequest(new ApiError(error!));
+        await _audit.AuditarAsync(HttpContext, TipoEvento.TramiteCreado, $"Trámite {t.Id}: {t.Nombre}");
+        return CreatedAtAction(nameof(Obtener), new { id = t.Id }, TramiteDto.De(t));
     }
 
     [HttpPut("{id:int}"), Authorize(Roles = "Admin")]
     public async Task<IActionResult> Actualizar(int id, TramiteRequest r)
     {
         var (t, error) = await _svc.ActualizarAsync(id, Mapear(r));
-        if (t is not null) return Ok(TramiteDto.De(t));
+        if (t is not null)
+        {
+            await _audit.AuditarAsync(HttpContext, TipoEvento.TramiteModificado, $"Trámite {t.Id}: {t.Nombre} ({t.DuracionMinutos} min, {(t.Activo ? "activo" : "inactivo")})");
+            return Ok(TramiteDto.De(t));
+        }
         return error is null ? NotFound(new ApiError("El trámite no existe.")) : BadRequest(new ApiError(error));
     }
 
     [HttpDelete("{id:int}"), Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Eliminar(int id) =>
-        await _svc.EliminarAsync(id) ? NoContent() : NotFound(new ApiError("El trámite no existe."));
+    public async Task<IActionResult> Eliminar(int id)
+    {
+        if (!await _svc.EliminarAsync(id)) return NotFound(new ApiError("El trámite no existe."));
+        await _audit.AuditarAsync(HttpContext, TipoEvento.TramiteEliminado, $"Trámite {id}");
+        return NoContent();
+    }
 
     private static Tramite Mapear(TramiteRequest r) =>
         new() { Nombre = r.Nombre ?? "", Descripcion = r.Descripcion ?? "", DuracionMinutos = r.DuracionMinutos, Activo = r.Activo };

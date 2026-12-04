@@ -1,3 +1,7 @@
+# GestionCitas
+
+ASP.NET Core 8 (MVC) + MySQL + Bootstrap 5 (incluido en `wwwroot/lib`, no necesita internet).
+
 ## Estructura
 - **GestionCitasData**: `Models/`, `Context/` y `Services/` con la lógica de negocio, un servicio por recurso
   (`TramiteService`, `HorarioService`, `CitaService`, `UsuarioService`).
@@ -18,6 +22,13 @@
 - Cada cita guarda `Hora` y `HoraFin` (hora + duración del trámite). Una hora solo está libre si la cita entera cabe en una franja y no choca con otra.
 - Las franjas de un mismo día no pueden solaparse, ni dejar citas ya reservadas fuera del horario.
 - La reserva se comprueba y guarda en una transacción, y hay un índice único `(Fecha, Hora)` como red de seguridad.
+
+## Seguridad y auditoría
+- **Cabeceras:** `Content-Security-Policy` (scripts solo propios o con nonce, sin `object`, `form-action` y `frame-ancestors` restringidos), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y HSTS en producción. `Cache-Control: no-store` en `/api` y `/Account`. Si cambias `BASE` en `api.js` a otro dominio, añádelo a `connect-src` en `Program.cs`.
+- **Registro de usuarios:** responde igual exista o no el correo, y el login tarda lo mismo con usuarios que existen o no.
+- **Correo en reservas:** se valida (formato, longitud, sin nombre visible) en el servidor.
+- **Registro de eventos:** tabla `RegistrosEvento` + log de la aplicación. Se ve en Administración → Registro de eventos (`/api/eventos`). Guarda inicios de sesión (correctos y fallidos), altas, citas creadas/canceladas y cambios de horarios y trámites. Contiene IP y correos: define un plazo de conservación (RGPD).
+- Detrás de un proxy inverso la IP registrada será la del proxy salvo que configures `ForwardedHeaders` con los proxies de confianza.
 
 ## Arrancar
 1. Edita `ConnectionStrings:Default` y la contraseña de `Admin` en `GestionCitas/appsettings.json` (MySQL 8).

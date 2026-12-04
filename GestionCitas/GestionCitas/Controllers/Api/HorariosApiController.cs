@@ -1,3 +1,4 @@
+using GestionCitas.Helper;
 using GestionCitas.Models;
 using GestionCitasData.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +9,8 @@ namespace GestionCitas.Controllers.Api;
 public class HorariosApiController : ControllerBase
 {
     private readonly HorarioService _svc;
-    public HorariosApiController(HorarioService svc) => _svc = svc;
+    private readonly AuditoriaService _audit;
+    public HorariosApiController(HorarioService svc, AuditoriaService audit) { _svc = svc; _audit = audit; }
 
     /// <summary>Franjas horarias de un día (yyyy-MM-dd).</summary>
     [HttpGet("{fecha}")]
@@ -20,7 +22,10 @@ public class HorariosApiController : ControllerBase
     {
         if (!HorarioService.TryParseFecha(fecha, out var f)) return BadRequest(new ApiError("Fecha no válida."));
         var error = await _svc.GuardarRangosAsync(f, rangos);
-        return error is null ? NoContent() : BadRequest(new ApiError(error));
+        if (error is not null) return BadRequest(new ApiError(error));
+        await _audit.AuditarAsync(HttpContext, TipoEvento.HorarioModificado,
+            $"{f:yyyy-MM-dd}: {(rangos.Count == 0 ? "día cerrado" : string.Join(", ", rangos.Select(r => $"{r.From}–{r.To} ({r.Step} min)")))}");
+        return NoContent();
     }
 
     /// <summary>Días del mes que tienen horas disponibles.</summary>

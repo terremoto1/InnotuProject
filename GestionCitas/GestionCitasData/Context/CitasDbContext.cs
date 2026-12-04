@@ -11,6 +11,7 @@ public class CitasDbContext : DbContext
     public DbSet<ConfiguracionHorario> Configuracion => Set<ConfiguracionHorario>();
     public DbSet<HorarioDia> HorariosDia => Set<HorarioDia>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<RegistroEvento> RegistrosEvento => Set<RegistroEvento>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -19,6 +20,8 @@ public class CitasDbContext : DbContext
         b.Entity<Cita>().HasIndex(c => c.UsuarioId);
         b.Entity<HorarioDia>().HasIndex(h => h.Fecha);
         b.Entity<Usuario>().HasIndex(u => u.Email).IsUnique();
+        b.Entity<RegistroEvento>().HasIndex(e => e.FechaUtc);
+        b.Entity<RegistroEvento>().HasIndex(e => e.Tipo);
 
         b.Entity<Tramite>().HasData(
             new Tramite { Id = 1, Nombre = "Empadronamiento", Descripcion = "Alta o cambio de domicilio en el padrón.", DuracionMinutos = 15 },

@@ -3,6 +3,12 @@ namespace GestionCitas.Models;
 
 public record ApiError(string Error);
 
+public record EventoDto(int Id, string FechaUtc, string Tipo, int? UsuarioId, string? UsuarioEmail, string? Ip, string? Detalle)
+{
+    public static EventoDto De(RegistroEvento e) =>
+        new(e.Id, DateTime.SpecifyKind(e.FechaUtc, DateTimeKind.Utc).ToString("o"), e.Tipo, e.UsuarioId, e.UsuarioEmail, e.Ip, e.Detalle);
+}
+
 public record TramiteRequest(string? Nombre, string? Descripcion, int DuracionMinutos = 15, bool Activo = true);
 public record TramiteDto(int Id, string Nombre, string Descripcion, int DuracionMinutos, bool Activo)
 {

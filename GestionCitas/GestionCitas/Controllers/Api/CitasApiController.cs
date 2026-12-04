@@ -12,7 +12,8 @@ public class CitasApiController : ControllerBase
     private readonly CitaService _citas;
     private readonly IExternalApiClient _ext;
     private readonly IConfiguration _cfg;
-    public CitasApiController(CitaService citas, IExternalApiClient ext, IConfiguration cfg) { _citas = citas; _ext = ext; _cfg = cfg; }
+    private readonly AuditoriaService _audit;
+    public CitasApiController(CitaService citas, IExternalApiClient ext, IConfiguration cfg, AuditoriaService audit) { _citas = citas; _ext = ext; _cfg = cfg; _audit = audit; }
 
     /// <summary>Horas del día con su disponibilidad para un trámite (tiene en cuenta su duración y las demás citas).</summary>
     [HttpGet("disponibilidad")]
@@ -50,8 +51,9 @@ public class CitasApiController : ControllerBase
         if (uid is null && _cfg.GetValue<bool>("Reservas:RequiereRegistro"))
             return Unauthorized(new ApiError("Inicia sesión o crea una cuenta para reservar."));
 
-        var (cita, error) = await _citas.ReservarAsync(f, h, req.TramiteId, req.Nombre, req.Email ?? User.FindFirstValue(ClaimTypes.Email), uid);
+        var (cita, error) = await _citas.ReservarAsync(f, h, req.TramiteId, req.Nombre, string.IsNullOrWhiteSpace(req.Email) ? User.FindFirstValue(ClaimTypes.Email) : req.Email, uid);
         if (cita is null) return Conflict(new ApiError(error!));
+        await _audit.AuditarAsync(HttpContext, TipoEvento.CitaCreada, $"Cita {cita.Id}: {cita.Fecha:yyyy-MM-dd} {cita.Hora:HH:mm}–{cita.HoraFin:HH:mm}, trámite {cita.TramiteId}", email: cita.Email);
         await _ext.NotificarCitaAsync(cita);
         return Ok(new { id = cita.Id });
     }
@@ -60,6 +62,8 @@ public class CitasApiController : ControllerBase
     public async Task<IActionResult> Cancelar(int id)
     {
         var r = await _citas.CancelarAsync(id, User.UserId() ?? 0, User.IsInRole("Admin"));
+        if (r == CancelarResultado.Ok)
+            await _audit.AuditarAsync(HttpContext, TipoEvento.CitaCancelada, $"Cita {id}" + (User.IsInRole("Admin") ? " (por administración)" : ""));
         return r switch
         {
             CancelarResultado.Ok => (IActionResult)NoContent(),

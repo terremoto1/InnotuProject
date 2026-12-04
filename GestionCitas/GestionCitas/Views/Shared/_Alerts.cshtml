@@ -1,10 +1,11 @@
+@* Alertas de Bootstrap a partir de TempData: TempData["Msg"] (éxito) y TempData["Error"] (error). *@
 @foreach (var (clave, tipo) in new[] { ("Msg", "success"), ("Error", "danger") })
 {
-    if (TempData[clave] is string texto)
-    {
-        <div class="alert alert-@tipo alert-dismissible fade show" role="alert">
-            @texto
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-        </div>
-    }
+  if (TempData[clave] is string texto)
+  {
+    <div class="alert alert-@tipo alert-dismissible fade show" role="alert">
+      @texto
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+  }
 }

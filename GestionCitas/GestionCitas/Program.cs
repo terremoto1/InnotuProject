@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using GestionCitas.Helper;
 using GestionCitasData.Context;
 using GestionCitasData.Services;
@@ -15,6 +16,7 @@ builder.Services.AddScoped<TramiteService>();
 builder.Services.AddScoped<HorarioService>();
 builder.Services.AddScoped<CitaService>();
 builder.Services.AddScoped<UsuarioService>();
+builder.Services.AddScoped<AuditoriaService>();
 
 // Consumo de APIs de otras aplicaciones.
 builder.Services.Configure<ExternalApiOptions>(cfg.GetSection("ExternalApis"));
@@ -48,10 +50,36 @@ using (var scope = app.Services.CreateScope())
         .GetAwaiter().GetResult();
 }
 
-var embed = cfg.GetSection("Embed:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+// Solo se aceptan orígenes http(s) bien formados (evita inyectar texto en la cabecera CSP).
+var embed = (cfg.GetSection("Embed:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())
+    .Where(o => Uri.TryCreate(o, UriKind.Absolute, out var u) && (u.Scheme is "http" or "https") && !o.Any(c => c == ';' || char.IsWhiteSpace(c)))
+    .ToArray();
+
+if (!app.Environment.IsDevelopment()) app.UseHsts();   // solo se envía en peticiones HTTPS
+
 app.Use(async (ctx, next) =>
 {
-    ctx.Response.Headers["Content-Security-Policy"] = "frame-ancestors 'self' " + string.Join(' ', embed);
+    var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+    ctx.Items["csp-nonce"] = nonce;   // lo usan los <script> en línea del layout
+    var h = ctx.Response.Headers;
+    h["Content-Security-Policy"] = string.Join("; ", new[]
+    {
+        "default-src 'self'",
+        $"script-src 'self' 'nonce-{nonce}'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'self' " + string.Join(' ', embed)
+    });
+    h["X-Content-Type-Options"] = "nosniff";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+    if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/Account"))
+        h["Cache-Control"] = "no-store";   // nada de datos personales en cachés del navegador o de proxies
     await next();
 });
 
