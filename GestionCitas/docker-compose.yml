@@ -1,0 +1,23 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: cambiar
+      MYSQL_DATABASE: gestioncitas
+    volumes: [dbdata:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pcambiar"]
+      interval: 5s
+      retries: 20
+  web:
+    build:
+      context: .
+      dockerfile: GestionCitas/Dockerfile
+    environment:
+      ConnectionStrings__Default: "Server=db;Port=3306;Database=gestioncitas;User=root;Password=cambiar;"
+      ASPNETCORE_HTTP_PORTS: "8080"
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  dbdata:

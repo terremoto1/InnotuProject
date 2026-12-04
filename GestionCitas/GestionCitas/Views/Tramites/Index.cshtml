@@ -1,0 +1,41 @@
+@{ ViewData["Title"] = "Trámites"; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Trámites</h1>
+  <button class="btn btn-primary" type="button" id="btnNuevo">Nuevo trámite</button>
+</div>
+<div class="card"><div class="table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Trámite</th><th>Duración</th><th>Estado</th><th></th></tr></thead>
+    <tbody id="trBody"></tbody>
+  </table>
+</div></div>
+
+<div class="modal fade" id="tramiteModal" tabindex="-1" aria-labelledby="trTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="trForm">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="trTitulo">Nuevo trámite</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none" id="trError" role="alert"></div>
+        <input type="hidden" id="trId">
+        <div class="mb-3"><label class="form-label" for="trNombre">Nombre</label>
+          <input class="form-control" id="trNombre" required minlength="2" maxlength="120"></div>
+        <div class="mb-3"><label class="form-label" for="trDescripcion">Descripción</label>
+          <textarea class="form-control" id="trDescripcion" rows="2" maxlength="300"></textarea></div>
+        <div class="mb-3"><label class="form-label" for="trDuracion">Duración (minutos)</label>
+          <input class="form-control" type="number" id="trDuracion" min="5" max="240" step="5" value="15" required></div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="trActivo" checked>
+          <label class="form-check-label" for="trActivo">Visible para los usuarios</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+@section Scripts { <script src="~/js/tramites-admin.js" asp-append-version="true"></script> }
