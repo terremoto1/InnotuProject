@@ -1,33 +1,47 @@
-@{ ViewData["Title"] = "Pedir cita"; }
+@{
+    ViewData["Title"] = "Pedir cita";
+}
+
 <div id="app">
-  <div class="text-center py-5"><div class="spinner-border" role="status"><span class="visually-hidden">Cargando…</span></div></div>
+    <div class="text-center py-5">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Cargando…</span>
+        </div>
+    </div>
 </div>
 
 <div class="modal fade" id="reservaModal" tabindex="-1" aria-labelledby="reservaTitle" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <form class="modal-content" id="rsForm">
-      <div class="modal-header">
-        <h2 class="modal-title fs-5" id="reservaTitle">Confirmar cita</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-      </div>
-      <div class="modal-body">
-        <p class="fw-semibold" id="rsResumen"></p>
-        <div class="alert alert-danger d-none" id="rsError" role="alert"></div>
-        <div class="mb-3">
-          <label class="form-label" for="rsNombre">Nombre y apellidos</label>
-          <input class="form-control" id="rsNombre" required maxlength="150" autocomplete="name">
-        </div>
-        <div>
-          <label class="form-label" for="rsEmail">Correo (opcional)</label>
-          <input class="form-control" type="email" id="rsEmail" maxlength="150" autocomplete="email">
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Reservar</button>
-      </div>
-    </form>
-  </div>
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="rsForm">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="reservaTitle">Confirmar cita</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fw-semibold" id="rsResumen"></p>
+                <div class="alert alert-danger d-none" id="rsError" role="alert"></div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="rsNombre">Nombre y apellidos</label>
+                    <input class="form-control" id="rsNombre" required maxlength="150" autocomplete="name">
+                </div>
+
+                <div>
+                    <label class="form-label" for="rsEmail">
+                        Correo <span id="rsEmailOptional">(opcional)</span>
+                    </label>
+                    <input class="form-control" type="email" id="rsEmail" maxlength="150" autocomplete="email">
+                    <div class="form-text" id="rsCancelHelp">Te enviaremos el enlace para cancelar la cita.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Reservar</button>
+            </div>
+        </form>
+    </div>
 </div>
 
-@section Scripts { <script src="~/js/calendario.js" asp-append-version="true"></script> }
+@section Scripts {
+    <script src="~/js/calendario.js" asp-append-version="true"></script>
+}

@@ -2,6 +2,7 @@ using GestionCitasData.Context;
 using GestionCitasData.Helpers;
 using GestionCitasData.Models;
 using Microsoft.EntityFrameworkCore;
+
 namespace GestionCitasData.Services;
 
 public record RangoDto(string From, string To, int Step);
@@ -9,10 +10,16 @@ public record RangoDto(string From, string To, int Step);
 public class HorarioService
 {
     private readonly CitasDbContext _db;
-    public HorarioService(CitasDbContext db) => _db = db;
+    public HorarioService(CitasDbContext db)
+    {
+        _db = db;
+    }
 
-    public static bool TryParseFecha(string? s, out DateOnly f) => DateOnly.TryParseExact(s, "yyyy-MM-dd", out f);
+    public static bool TryParseFecha(string? s, out DateOnly fecha) =>
+        DateOnly.TryParseExact(s, "yyyy-MM-dd", out fecha);
+
     private static string Hm(TimeOnly t) => t.ToString("HH:mm");
+
     private static bool EsLaborable(ConfiguracionHorario c, DateOnly f) =>
         c.DiasLaborables.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(((int)f.DayOfWeek).ToString());
 
@@ -20,12 +27,23 @@ public class HorarioService
     {
         var filas = await _db.HorariosDia.AsNoTracking().Where(h => h.Fecha == fecha).OrderBy(h => h.HoraInicio).ToListAsync();
         if (filas.Count > 0)
-            return filas.Where(f => !f.Cerrado).Select(f => new RangoDto(Hm(f.HoraInicio), Hm(f.HoraFin), f.DuracionMinutos)).ToList();
+        {
+            return filas
+                .Where(f => !f.Cerrado)
+                .Select(f => new RangoDto(Hm(f.HoraInicio), Hm(f.HoraFin), f.DuracionMinutos))
+                .ToList();
+        }
 
         var cfg = await _db.Configuracion.AsNoTracking().FirstAsync();
-        return EsLaborable(cfg, fecha)
-            ? new List<RangoDto> { new(Hm(cfg.HoraInicio), Hm(cfg.HoraFin), cfg.DuracionSlotMinutos) }
-            : new List<RangoDto>();
+        if (!EsLaborable(cfg, fecha))
+        {
+            return new List<RangoDto>();
+        }
+
+        return new List<RangoDto>
+        {
+            new(Hm(cfg.HoraInicio), Hm(cfg.HoraFin), cfg.DuracionSlotMinutos)
+        };
     }
 
     public static List<TimeOnly> GenerarSlots(IEnumerable<RangoDto> rangos)
@@ -44,25 +62,45 @@ public class HorarioService
     {
         var fin = ini.AddMinutes(dur);
         if (fin <= ini) return false; // pasaría de medianoche
-        var ordenados = rangos
-            .Select(r => (Rango: r, Valido: TimeOnly.TryParse(r.From, out var a) && TimeOnly.TryParse(r.To, out var b), Inicio: TimeOnly.TryParse(r.From, out var a2) ? a2 : TimeOnly.MinValue, Fin: TimeOnly.TryParse(r.To, out var b2) ? b2 : TimeOnly.MinValue))
-            .Where(x => x.Valido)
-            .OrderBy(x => x.Inicio)
-            .ToList();
+        var ordenados = new List<(TimeOnly Inicio, TimeOnly Fin)>();
+        foreach (var rango in rangos)
+        {
+            if (TimeOnly.TryParse(rango.From, out var inicio)
+                && TimeOnly.TryParse(rango.To, out var finRango))
+            {
+                ordenados.Add((inicio, finRango));
+            }
+        }
+
+        ordenados = ordenados.OrderBy(rango => rango.Inicio).ToList();
         var cursor = ini;
         var empezado = false;
         foreach (var franja in ordenados)
         {
-            if (franja.Fin <= cursor) continue;
+            if (franja.Fin <= cursor)
+            {
+                continue;
+            }
+
             if (!empezado)
             {
-                if (cursor < franja.Inicio || cursor >= franja.Fin) continue;
+                if (cursor < franja.Inicio || cursor >= franja.Fin)
+                {
+                    continue;
+                }
+
                 empezado = true;
             }
-            else if (franja.Inicio > cursor) return false;
+            else if (franja.Inicio > cursor)
+            {
+                return false;
+            }
 
             cursor = franja.Fin;
-            if (cursor >= fin) return true;
+            if (cursor >= fin)
+            {
+                return true;
+            }
         }
         return false;
     }
@@ -73,24 +111,51 @@ public class HorarioService
         var nuevas = new List<HorarioDia>();
         foreach (var r in rangos)
         {
-            if (!TimeOnly.TryParse(r.From, out var ini) || !TimeOnly.TryParse(r.To, out var fin) || ini >= fin)
+            if (!TimeOnly.TryParse(r.From, out var inicio)
+                || !TimeOnly.TryParse(r.To, out var fin)
+                || inicio >= fin)
+            {
                 return "Cada franja debe tener una hora de inicio anterior a la de fin.";
-            if (r.Step < 5 || r.Step > 120) return "La duración del tramo debe estar entre 5 y 120 minutos.";
-            nuevas.Add(new HorarioDia { Fecha = fecha, HoraInicio = ini, HoraFin = fin, DuracionMinutos = r.Step });
+            }
+
+            if (r.Step < 5 || r.Step > 120)
+            {
+                return "La duración del tramo debe estar entre 5 y 120 minutos.";
+            }
+
+            nuevas.Add(new HorarioDia
+            {
+                Fecha = fecha,
+                HoraInicio = inicio,
+                HoraFin = fin,
+                DuracionMinutos = r.Step
+            });
         }
         // 1) Las franjas del mismo día no pueden solaparse (sí pueden ser consecutivas).
         var orden = nuevas.OrderBy(n => n.HoraInicio).ToList();
         for (var i = 1; i < orden.Count; i++)
+        {
             if (orden[i].HoraInicio < orden[i - 1].HoraFin)
-                return $"Las franjas {Hm(orden[i - 1].HoraInicio)}–{Hm(orden[i - 1].HoraFin)} y {Hm(orden[i].HoraInicio)}–{Hm(orden[i].HoraFin)} se solapan.";
+            {
+                return $"Las franjas {Hm(orden[i - 1].HoraInicio)}–{Hm(orden[i - 1].HoraFin)} "
+                    + $"y {Hm(orden[i].HoraInicio)}–{Hm(orden[i].HoraFin)} se solapan.";
+            }
+        }
 
         if (nuevas.Count == 0) nuevas.Add(new HorarioDia { Fecha = fecha, Cerrado = true });
         await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         // Asegura que las reservas y cambios de horario del mismo día se serialicen en MySQL.
         await BloquearDiaAsync(fecha);
         var citas = await _db.Citas.AsNoTracking().Where(c => c.Fecha == fecha).ToListAsync();
-        var fuera = citas.Count(c => !nuevas.Any(n => !n.Cerrado && c.Hora >= n.HoraInicio && c.HoraFin <= n.HoraFin));
-        if (fuera > 0) return $"Hay {fuera} cita(s) reservada(s) fuera del nuevo horario. Cancélalas antes de cambiar las franjas.";
+        var fuera = citas.Count(c =>
+            !nuevas.Any(n => !n.Cerrado
+                && c.Hora >= n.HoraInicio
+                && c.HoraFin <= n.HoraFin));
+        if (fuera > 0)
+        {
+            return $"Hay {fuera} cita(s) reservada(s) fuera del nuevo horario. "
+                + "Cancélalas antes de cambiar las franjas.";
+        }
 
         var existentes = await _db.HorariosDia.Where(h => h.Fecha == fecha).ToListAsync();
         _db.HorariosDia.RemoveRange(existentes);
@@ -103,7 +168,8 @@ public class HorarioService
     internal async Task BloquearDiaAsync(DateOnly fecha)
     {
         // La fila de configuración siempre existe y sirve como cerrojo común por calendario.
-        await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT `Id` FROM `Configuracion` WHERE `Id` = 1 FOR UPDATE");
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT `Id` FROM `Configuracion` WHERE `Id` = 1 FOR UPDATE");
     }
 
     /// <summary>Días del mes con al menos un hueco libre (yyyy-MM-dd).</summary>
@@ -120,11 +186,23 @@ public class HorarioService
             if (d < RelojMadrid.Hoy) continue;
             var rangos = await GetRangosAsync(d);
             var slots = GenerarSlots(rangos);
-            var citas = await _db.Citas.AsNoTracking().Where(c => c.Fecha == d).Select(c => new { c.Hora, c.HoraFin }).ToListAsync();
-            var hueco = slots.Any(h => (d != RelojMadrid.Hoy || h > RelojMadrid.Hora)
+            var citas = await _db.Citas
+                .AsNoTracking()
+                .Where(c => c.Fecha == d)
+                .Select(c => new { c.Hora, c.HoraFin })
+                .ToListAsync();
+            var hueco = slots.Any(h =>
+                (d != RelojMadrid.Hoy || h > RelojMadrid.Hora)
                 && CabeEnRangos(h, duracionMinutos, rangos)
                 && !citas.Any(c => c.Hora <= h && c.HoraFin > h));
-            if (hueco && (filas.TryGetValue(d, out var abierto) ? abierto : EsLaborable(cfg, d))) res.Add(d.ToString("yyyy-MM-dd"));
+            var abierto = filas.TryGetValue(d, out var diaAbierto)
+                ? diaAbierto
+                : EsLaborable(cfg, d);
+
+            if (hueco && abierto)
+            {
+                res.Add(d.ToString("yyyy-MM-dd"));
+            }
         }
         return res;
     }

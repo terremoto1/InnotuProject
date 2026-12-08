@@ -1,42 +1,61 @@
 @{
-  var embed = Context.Request.Query["embed"] == "1";
-  var nonce = Context.Items["csp-nonce"] as string;
+    var embed = Context.Request.Query["embed"] == "1";
+    var nonce = Context.Items["csp-nonce"] as string;
 }
+
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>@ViewData["Title"] · Cita previa</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
-  <script nonce="@nonce">
-    // Tema: automático (claro/oscuro del sistema). ?theme=dark|light y ?accent=%23hex permiten adaptarlo al incrustarlo.
-    (function () {
-      var q = new URLSearchParams(location.search), r = document.documentElement;
-      r.setAttribute('data-bs-theme', q.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-      if (q.get('accent')) r.style.setProperty('--app-accent', q.get('accent'));
-    })();
-  </script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>@ViewData["Title"] · Cita previa</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <script nonce="@nonce">
+        // Tema: automático (claro/oscuro del sistema). ?theme=dark|light y ?accent=%23hex permiten adaptarlo al incrustarlo.
+        (function () {
+            var q = new URLSearchParams(location.search);
+            var root = document.documentElement;
+
+            root.setAttribute(
+                'data-bs-theme',
+                q.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            );
+
+            if (q.get('accent')) {
+                root.style.setProperty('--app-accent', q.get('accent'));
+            }
+        })();
+    </script>
 </head>
 <body class="d-flex flex-column min-vh-100">
-  @if (!embed) { <partial name="_Header" /> }
-  <main class="container py-4 flex-grow-1">
-    <partial name="_Alerts" />
-    @RenderBody()
-  </main>
-  @if (!embed) { <partial name="_Footer" /> }
-  <partial name="_Modals" />
+    @if (!embed)
+    {
+        <partial name="_Header" />
+    }
 
-  <script nonce="@nonce">
-    window.IS_ADMIN = @(User.IsInRole("Admin") ? "true" : "false");
-    window.USER_NAME = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.Identity?.Name ?? ""));
-    window.USER_EMAIL = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? ""));
-  </script>
-  <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script src="~/js/ui.js" asp-append-version="true"></script>
-  <script src="~/js/api.js" asp-append-version="true"></script>
-  @await RenderSectionAsync("Scripts", required: false)
+    <main class="container py-4 flex-grow-1">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
+
+    @if (!embed)
+    {
+        <partial name="_Footer" />
+    }
+
+    <partial name="_Modals" />
+
+    <script nonce="@nonce">
+        window.IS_ADMIN = @(User.IsInRole("Admin") ? "true" : "false");
+        window.USER_NAME = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.Identity?.Name ?? ""));
+        window.USER_EMAIL = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? ""));
+        window.IS_AUTHENTICATED = @(User.Identity?.IsAuthenticated == true ? "true" : "false");
+    </script>
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/ui.js" asp-append-version="true"></script>
+    <script src="~/js/api.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

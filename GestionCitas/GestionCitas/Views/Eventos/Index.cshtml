@@ -1,17 +1,38 @@
-@{ ViewData["Title"] = "Registro de eventos"; }
+@{
+    ViewData["Title"] = "Registro de eventos";
+}
+
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-  <h1 class="h3 mb-0">Registro de eventos</h1>
-  <div>
-    <label class="form-label small mb-1" for="filtroTipo">Tipo de evento</label>
-    <select class="form-select" id="filtroTipo"><option value="">Todos</option></select>
-  </div>
+    <h1 class="h3 mb-0">Registro de eventos</h1>
+    <div>
+        <label class="form-label small mb-1" for="filtroTipo">Tipo de evento</label>
+        <select class="form-select" id="filtroTipo">
+            <option value="">Todos</option>
+        </select>
+    </div>
 </div>
+
 <p class="text-body-secondary small">Se muestran los 200 más recientes.</p>
-<div class="card"><div class="table-responsive">
-  <table class="table table-sm align-middle mb-0">
-    <thead><tr><th>Fecha</th><th>Evento</th><th>Usuario</th><th>IP</th><th>Detalle</th></tr></thead>
-    <tbody id="evBody"></tbody>
-  </table>
-</div></div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Evento</th>
+                    <th>Usuario</th>
+                    <th>IP</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+            <tbody id="evBody"></tbody>
+        </table>
+    </div>
+</div>
+
 <div id="evVacio" class="text-center text-body-secondary py-5 d-none">No hay eventos.</div>
-@section Scripts { <script src="~/js/eventos.js" asp-append-version="true"></script> }
+
+@section Scripts {
+    <script src="~/js/eventos.js" asp-append-version="true"></script>
+}

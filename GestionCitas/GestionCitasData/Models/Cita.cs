@@ -14,5 +14,8 @@ public class Cita
     public TimeOnly HoraFin { get; set; }
     [Required, MaxLength(150)] public string Nombre { get; set; } = "";
     [MaxLength(150)] public string? Email { get; set; }
+    /// <summary>Hash del token revocable para cancelar reservas sin cuenta.</summary>
+    [MaxLength(64)] public string? TokenCancelacionHash { get; set; }
+    public DateTime? TokenCancelacionExpiraUtc { get; set; }
     public DateTime CreadaEn { get; set; } = DateTime.UtcNow;
 }

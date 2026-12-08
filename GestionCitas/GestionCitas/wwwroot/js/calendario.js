@@ -127,6 +127,9 @@
     $('rsError').classList.add('d-none');
     if (!$('rsNombre').value) $('rsNombre').value = window.USER_NAME || '';
     if (!$('rsEmail').value) $('rsEmail').value = window.USER_EMAIL || '';
+    $('rsEmail').required = !window.IS_AUTHENTICATED;
+    $('rsEmailOptional').classList.toggle('d-none', !window.IS_AUTHENTICATED);
+    $('rsCancelHelp').classList.toggle('d-none', window.IS_AUTHENTICATED);
     modal.show();
   }
   modalEl.addEventListener('shown.bs.modal', () => $('rsNombre').focus());

@@ -1,15 +1,34 @@
-@{ ViewData["Title"] = "Mis citas"; }
+@{
+    ViewData["Title"] = "Mis citas";
+}
+
 <div id="citas" data-modo="mias">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">Mis citas</h1>
-    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Pedir cita nueva</a>
-  </div>
-  <div class="card"><div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead><tr><th>Fecha</th><th>Hora</th><th>Trámite</th><th></th></tr></thead>
-      <tbody id="citasBody"></tbody>
-    </table>
-  </div></div>
-  <div id="citasVacio" class="text-center text-body-secondary py-5 d-none">Todavía no tienes citas.</div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0">Mis citas</h1>
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Pedir cita nueva</a>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Trámite</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="citasBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="citasVacio" class="text-center text-body-secondary py-5 d-none">
+        Todavía no tienes citas.
+    </div>
 </div>
-@section Scripts { <script src="~/js/citas.js" asp-append-version="true"></script> }
+
+@section Scripts {
+    <script src="~/js/citas.js" asp-append-version="true"></script>
+}

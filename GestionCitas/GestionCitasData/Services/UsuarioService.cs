@@ -1,14 +1,17 @@
-using System.Net.Mail;
 using GestionCitasData.Context;
 using GestionCitasData.Helpers;
 using GestionCitasData.Models;
 using Microsoft.EntityFrameworkCore;
+
 namespace GestionCitasData.Services;
 
 public class UsuarioService
 {
     private readonly CitasDbContext _db;
-    public UsuarioService(CitasDbContext db) => _db = db;
+    public UsuarioService(CitasDbContext db)
+    {
+        _db = db;
+    }
 
     private static string Norm(string? email) => (email ?? "").Trim().ToLowerInvariant();
 
@@ -18,7 +21,12 @@ public class UsuarioService
     public async Task<Usuario?> AutenticarAsync(string? email, string? password)
     {
         var u = await _db.Usuarios.FirstOrDefaultAsync(x => x.Email == Norm(email));
-        if (u is null) { PasswordHelper.Verify(password ?? "", HashFicticio); return null; }
+        if (u is null)
+        {
+            PasswordHelper.Verify(password ?? "", HashFicticio);
+            return null;
+        }
+
         return PasswordHelper.Verify(password ?? "", u.PasswordHash) ? u : null;
     }
 
@@ -28,7 +36,8 @@ public class UsuarioService
     /// </summary>
     public async Task<(Usuario? Nuevo, string? Error)> RegistrarAsync(string? nombre, string? email, string? password, string? confirmar)
     {
-        nombre = (nombre ?? "").Trim(); var mail = Norm(email);
+        nombre = (nombre ?? "").Trim();
+        var mail = Norm(email);
         if (nombre.Length < 2 || nombre.Length > 120) return (null, "Escribe tu nombre completo.");
         if (!ValidacionHelper.EmailValido(mail)) return (null, "El correo no es válido.");
         if ((password ?? "").Length < 8) return (null, "La contraseña debe tener al menos 8 caracteres.");
@@ -39,8 +48,15 @@ public class UsuarioService
 
         var u = new Usuario { Nombre = nombre, Email = mail, PasswordHash = hash, Rol = "Usuario" };
         _db.Usuarios.Add(u);
-        try { await _db.SaveChangesAsync(); }
-        catch (DbUpdateException) { return (null, null); }   // alta simultánea con el mismo correo
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return (null, null); // alta simultánea con el mismo correo
+        }
+
         return (u, null);
     }
 

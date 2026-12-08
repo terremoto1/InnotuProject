@@ -18,6 +18,7 @@ public class CitasDbContext : DbContext
         // Evita que dos personas reserven la misma hora.
         b.Entity<Cita>().HasIndex(c => new { c.Fecha, c.Hora }).IsUnique();
         b.Entity<Cita>().HasIndex(c => c.UsuarioId);
+        b.Entity<Cita>().HasIndex(c => c.TokenCancelacionHash).IsUnique();
         b.Entity<HorarioDia>().HasIndex(h => h.Fecha);
         b.Entity<Usuario>().HasIndex(u => u.Email).IsUnique();
         b.Entity<RegistroEvento>().HasIndex(e => e.FechaUtc);

@@ -1,12 +1,16 @@
 using GestionCitasData.Context;
 using GestionCitasData.Models;
 using Microsoft.EntityFrameworkCore;
+
 namespace GestionCitasData.Services;
 
 public class TramiteService
 {
     private readonly CitasDbContext _db;
-    public TramiteService(CitasDbContext db) => _db = db;
+    public TramiteService(CitasDbContext db)
+    {
+        _db = db;
+    }
 
     public Task<List<Tramite>> ListarAsync(bool todos = false) =>
         _db.Tramites.AsNoTracking().Where(t => todos || t.Activo).OrderBy(t => t.Nombre).ToListAsync();
@@ -15,7 +19,7 @@ public class TramiteService
 
     private static string? Validar(Tramite t)
     {
-        t.Nombre = (t.Nombre ?? "").Trim();
+        t.Nombre = t.Nombre.Trim();
         t.Descripcion = (t.Descripcion ?? "").Trim();
         if (t.Nombre.Length < 2 || t.Nombre.Length > 120) return "El nombre debe tener entre 2 y 120 caracteres.";
         if (t.Descripcion.Length > 300) return "La descripción no puede superar los 300 caracteres.";
@@ -40,7 +44,10 @@ public class TramiteService
         if (error is not null) return (null, error);
         var t = await _db.Tramites.FindAsync(id);
         if (t is null) return (null, null);
-        t.Nombre = datos.Nombre; t.Descripcion = datos.Descripcion; t.DuracionMinutos = datos.DuracionMinutos; t.Activo = datos.Activo;
+        t.Nombre = datos.Nombre;
+        t.Descripcion = datos.Descripcion;
+        t.DuracionMinutos = datos.DuracionMinutos;
+        t.Activo = datos.Activo;
         await _db.SaveChangesAsync();
         return (t, null);
     }

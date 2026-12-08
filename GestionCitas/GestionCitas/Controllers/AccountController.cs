@@ -5,6 +5,7 @@ using GestionCitasData.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 namespace GestionCitas.Controllers;
 
 public class AccountController : Controller
@@ -23,9 +24,9 @@ public class AccountController : Controller
         return HttpContext.SignInAsync(new ClaimsPrincipal(id));
     }
 
-    [HttpGet] public IActionResult Login() => View();
+    [HttpGet, EnableRateLimiting("auth")] public IActionResult Login() => View();
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(string email, string password)
     {
         var u = await _usuarios.AutenticarAsync(email, password);
@@ -40,9 +41,9 @@ public class AccountController : Controller
         return Redirect("/");
     }
 
-    [HttpGet] public IActionResult Registro() => View();
+    [HttpGet, EnableRateLimiting("auth")] public IActionResult Registro() => View();
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("auth")]
     public async Task<IActionResult> Registro(string nombre, string email, string password, string confirmar)
     {
         var (nuevo, error) = await _usuarios.RegistrarAsync(nombre, email, password, confirmar);
