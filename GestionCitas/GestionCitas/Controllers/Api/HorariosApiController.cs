@@ -30,8 +30,8 @@ public class HorariosApiController : ControllerBase
 
     /// <summary>Días del mes que tienen horas disponibles.</summary>
     [HttpGet("disponibilidad")]
-    public async Task<IActionResult> Disponibilidad(int year, int month) =>
-        month is < 1 or > 12 || year is < 2000 or > 2100
+    public async Task<IActionResult> Disponibilidad(int year, int month, int duracionMinutos = 1) =>
+        month is < 1 or > 12 || year is < 2000 or > 2100 || duracionMinutos is < 1 or > 480
             ? BadRequest(new ApiError("Mes no válido."))
-            : Ok(await _svc.DiasDisponiblesAsync(year, month));
+            : Ok(await _svc.DiasDisponiblesAsync(year, month, duracionMinutos));
 }

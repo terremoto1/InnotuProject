@@ -80,7 +80,7 @@
   const render = () => { app.innerHTML = S.done ? viewDone() : S.step === 'tramites' ? viewTramites() : viewCalendar(); };
 
   /* ---------- datos ---------- */
-  const loadMonth = async () => { S.avail = await Api.dias(S.y, S.m).catch(() => []); };
+  const loadMonth = async () => { S.avail = await Api.dias(S.y, S.m, S.tramite.duracionMinutos).catch(() => []); };
   async function loadDay(k) {
     S.sel = k; S.pick = null;
     [S.ranges, S.slots] = await Promise.all([Api.rangos(k), Api.slots(k, S.tramite.id)]);

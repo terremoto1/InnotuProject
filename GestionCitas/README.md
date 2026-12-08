@@ -20,8 +20,9 @@ ASP.NET Core 8 (MVC) + MySQL + Bootstrap 5 (incluido en `wwwroot/lib`, no necesi
 
 ## Cómo se evitan los solapes
 - Cada cita guarda `Hora` y `HoraFin` (hora + duración del trámite). Una hora solo está libre si la cita entera cabe en una franja y no choca con otra.
-- Las franjas de un mismo día no pueden solaparse, ni dejar citas ya reservadas fuera del horario.
-- La reserva se comprueba y guarda en una transacción, y hay un índice único `(Fecha, Hora)` como red de seguridad.
+- Las franjas de un mismo día no pueden solaparse, dejar citas ya reservadas fuera del horario ni modificarse en medio de una reserva concurrente.
+- Las operaciones de reserva y cambios de horario bloquean la fila de configuración dentro de una transacción para serializar cambios de agenda.
+- El índice único `(Fecha, Hora)` sigue siendo una protección adicional; la detección de solapes también compara los intervalos completos.
 
 ## Seguridad y auditoría
 - **Cabeceras:** `Content-Security-Policy` (scripts solo propios o con nonce, sin `object`, `form-action` y `frame-ancestors` restringidos), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y HSTS en producción. `Cache-Control: no-store` en `/api` y `/Account`. Si cambias `BASE` en `api.js` a otro dominio, añádelo a `connect-src` en `Program.cs`.
@@ -31,9 +32,12 @@ ASP.NET Core 8 (MVC) + MySQL + Bootstrap 5 (incluido en `wwwroot/lib`, no necesi
 - Detrás de un proxy inverso la IP registrada será la del proxy salvo que configures `ForwardedHeaders` con los proxies de confianza.
 
 ## Arrancar
-1. Edita `ConnectionStrings:Default` y la contraseña de `Admin` en `GestionCitas/appsettings.json` (MySQL 8).
-2. `dotnet run --project GestionCitas` (crea la base y los datos iniciales). Con Docker: `docker compose up --build` → http://localhost:8080
-3. `Reservas:RequiereRegistro` = `true` obliga a tener cuenta para reservar.
+1. En desarrollo, define `ConnectionStrings__Default` y `Admin__Password` como variables de entorno (por ejemplo, con user-secrets); no guardes contraseñas en `appsettings.json`.
+2. `dotnet run --project GestionCitas` (crea la base y los datos iniciales). En producción también se requiere una contraseña de administrador configurada.
+3. Con Docker, define `MYSQL_ROOT_PASSWORD` y `ADMIN_PASSWORD` en el entorno y ejecuta `docker compose up --build` → http://localhost:8080.
+4. `Reservas:RequiereRegistro` = `true` obliga a tener cuenta para reservar.
+
+La aplicación toma las fechas y horas de reserva de `Europe/Madrid`, incluso cuando el contenedor usa UTC. El endpoint `/health` permite comprobar que la aplicación responde.
 
 ## Migraciones (recomendado en producción)
     dotnet ef migrations add Inicial -p GestionCitasData -s GestionCitas

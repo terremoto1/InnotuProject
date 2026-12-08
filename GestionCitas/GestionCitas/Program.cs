@@ -1,12 +1,23 @@
+
 using System.Security.Cryptography;
 using GestionCitas.Helper;
 using GestionCitasData.Context;
 using GestionCitasData.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
+
+if (!builder.Environment.IsDevelopment())
+{
+    var password = cfg["Admin:Password"];
+    var connection = cfg.GetConnectionString("Default");
+    if (string.IsNullOrWhiteSpace(password) || password == "Cambiar123!" ||
+        string.IsNullOrWhiteSpace(connection) || connection.Contains("Password=root", StringComparison.OrdinalIgnoreCase) || connection.Contains("Password=cambiar", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Configura Admin__Password y ConnectionStrings__Default con secretos propios antes de iniciar en producción.");
+}
 
 builder.Services.AddDbContext<CitasDbContext>(o =>
     o.UseMySql(cfg.GetConnectionString("Default"), new MySqlServerVersion(new Version(8, 0, 36))));
@@ -24,11 +35,13 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<IExternalApiClient, ExternalApiClient>();
 
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<ForwardedHeadersOptions>(o => o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
     o.LoginPath = "/Account/Login";
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Lax;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     // La API devuelve 401/403 en vez de redirigir al login.
     o.Events.OnRedirectToLogin = ctx => { if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = 401; else ctx.Response.Redirect(ctx.RedirectUri); return Task.CompletedTask; };
     o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
@@ -55,7 +68,8 @@ var embed = (cfg.GetSection("Embed:AllowedOrigins").Get<string[]>() ?? Array.Emp
     .Where(o => Uri.TryCreate(o, UriKind.Absolute, out var u) && (u.Scheme is "http" or "https") && !o.Any(c => c == ';' || char.IsWhiteSpace(c)))
     .ToArray();
 
-if (!app.Environment.IsDevelopment()) app.UseHsts();   // solo se envía en peticiones HTTPS
+app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment()) { app.UseHsts(); app.UseHttpsRedirection(); }
 
 app.Use(async (ctx, next) =>
 {
@@ -88,6 +102,7 @@ app.UseRouting();
 if (cors.Length > 0) app.UseCors("Api");
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapControllers();
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 app.Run();

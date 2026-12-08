@@ -27,7 +27,7 @@ const Api = (() => {
     // Horarios
     rangos: fecha => req('GET', `/api/horarios/${fecha}`),
     guardarRangos: (fecha, rangos) => req('PUT', `/api/horarios/${fecha}`, rangos),
-    dias: (year, month) => req('GET', `/api/horarios/disponibilidad?year=${year}&month=${month}`),
+    dias: (year, month, duracionMinutos = 1) => req('GET', `/api/horarios/disponibilidad?year=${year}&month=${month}&duracionMinutos=${duracionMinutos}`),
     // Citas
     slots: (fecha, tramiteId) => req('GET', `/api/citas/disponibilidad?fecha=${fecha}&tramiteId=${tramiteId}`),
     reservar: cita => req('POST', '/api/citas', cita),
