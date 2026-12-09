@@ -8,9 +8,14 @@
         try {
             const l = await Api.eventos(sel.value);
             vacio.classList.toggle('d-none', l.length > 0);
-            body.innerHTML = l.map(e => `<tr><td class="text-nowrap">${new Date(e.fechaUtc).toLocaleString('es-ES')}</td>
-        <td><span class="badge text-bg-secondary">${UI.esc(e.tipo)}</span></td><td>${UI.esc(e.usuarioEmail || '—')}</td>
-        <td class="text-nowrap">${UI.esc(e.ip || '')}</td><td>${UI.esc(e.detalle || '')}</td></tr>`).join('');
+            body.innerHTML = l.map(e => `
+                <tr>
+                    <td class="text-nowrap">${new Date(e.fechaUtc).toLocaleString('es-ES')}</td>
+                    <td><span class="chip text-bg-secondary">${UI.esc(e.tipo)}</span></td>
+                    <td>${UI.esc(e.usuarioEmail || '—')}</td>
+                    <td class="text-nowrap">${UI.esc(e.ip || '-')}</td>
+                    <td>${UI.esc(e.detalle || '-')}</td>
+                </tr>`).join('');
         } catch (err) {
             UI.toast(err.message, 'danger');
         }

@@ -34,7 +34,9 @@ const Api = (() => {
             'GET',
             '/api/tramites' + (todos ? '?todos=true' : '')
         ),
-        crearTramite: tramite => req('POST', '/api/tramites', tramite),
+        crearTramite: tramite => req(
+            'POST',
+            '/api/tramites', tramite),
         editarTramite: (id, tramite) => req('PUT', `/api/tramites/${id}`, tramite),
         borrarTramite: id => req('DELETE', `/api/tramites/${id}`),
         // Horarios

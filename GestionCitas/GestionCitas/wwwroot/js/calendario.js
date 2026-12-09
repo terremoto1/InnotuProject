@@ -32,13 +32,18 @@
     /* ---------- vistas ---------- */
     const viewTramites = () => !S.tramites.length
         ? '<div class="alert alert-info">No hay trámites disponibles ahora mismo.</div>'
-        : `<h1 class="h3">¿Qué trámite necesitas?</h1>
-       <p class="text-body-secondary mb-4">Elige uno para ver los días y horas disponibles.</p>
-       <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">${S.tramites.map(t => `
-         <div class="col"><button type="button" class="card tramite-card h-100 w-100 text-start" data-a="tramite" data-id="${t.id}">
-           <div class="card-body"><span class="chip">${t.duracionMinutos} min</span>
-           <h2 class="h6 mt-2 mb-1">${esc(t.nombre)}</h2><p class="mb-0 text-body-secondary small">${esc(t.descripcion)}</p></div>
-         </button></div>`).join('')}</div>`;
+        : `<h3>¿Qué trámite necesitas?</h3>
+           <p class="text-body-secondary mb-4">Elige uno para ver los días y horas disponibles.</p>
+           <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">${S.tramites.map(t => `
+             <div class="col">
+                <button type="button" class="card tramite-card h-100 w-100 text-start" data-a="tramite" data-id="${t.id}">
+                    <div class="card-body">
+                        <span class="chip">${t.duracionMinutos} min</span>
+                        <h6 class="mt-2 mb-1">${esc(t.nombre)}</h6>
+                        <p class="mb-0 text-body-secondary small">${esc(t.descripcion)}</p>
+                    </div>
+                </button>
+            </div>`).join('')}</div>`;
 
     function viewCalendar() {
         const first = new Date(S.y, S.m - 1, 1), lead = (first.getDay() + 6) % 7, n = new Date(S.y, S.m, 0).getDate();
@@ -49,33 +54,39 @@
             cells += `<button type="button" class="day${S.avail.includes(k) ? ' has' : ''}${k === today ? ' today' : ''}${k === S.sel ? ' sel' : ''}" data-a="day" data-k="${k}" ${k < today && !S.admin ? 'disabled' : ''} aria-label="${d} de ${title}">${d}</button>`;
         }
         return `<div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
-        <button type="button" class="btn btn-link px-0" data-a="back">← Cambiar de trámite</button>
+        <button type="button" class="btn btn-link px-0" data-a="back">Cambiar de trámite</button>
         ${window.IS_ADMIN ? `<div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" id="adminSw" data-a="admin" ${S.admin ? 'checked' : ''}><label class="form-check-label" for="adminSw">Modo administrador</label></div>` : ''}
       </div>
-      <h1 class="h3">${esc(S.tramite.nombre)}</h1>
-      <p class="text-body-secondary mb-3">Elige un día y una hora.</p>
-      <div class="row g-3">
-        <div class="col-lg-7"><div class="card"><div class="card-body">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-a="prev" aria-label="Mes anterior">‹</button>
-            <strong class="text-capitalize">${title}</strong>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-a="next" aria-label="Mes siguiente">›</button>
-          </div><div class="cal-grid">${cells}</div></div></div></div>
-        <div class="col-lg-5"><div class="card"><div class="card-body">${viewDay()}</div></div></div>
+      <h3>${esc(S.tramite.nombre)}</h3>
+      <p class="text-body-secondary fst-italic mb-3">Descripción del trámite: ${esc(S.tramite.descripcion)}</p>
+          <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-body">
+                      <div class="d-flex justify-content-between align-items-center mb-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-a="prev" aria-label="Mes anterior">‹</button>
+                        <strong class="text-capitalize">${title}</strong>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-a="next" aria-label="Mes siguiente">›</button>
+                      </div>
+                    <div class="cal-grid">${cells}</div>
+                </div>
+            </div>
+         </div>
+         <div class="col-lg-5"><div class="card"><div class="card-body">${viewDay()}</div></div></div>
       </div>`;
     }
 
     function viewDay() {
         if (!S.sel) return '<p class="text-body-secondary text-center my-4">Selecciona un día del calendario para ver las horas.</p>';
         const slots = S.slots;
-        return `<h2 class="h5 text-capitalize">${longDate(S.sel)}</h2><p class="small text-body-secondary mb-0">Este trámite dura ${S.tramite.duracionMinutos} min: solo se pueden reservar las horas en las que cabe entera.</p>` +
+        return `<h5 class="text-capitalize">${longDate(S.sel)}</h5><p class="small text-body-secondary mb-0">Este trámite dura ${S.tramite.duracionMinutos} minutos.</p>` +
             (slots.length
                 ? `<div class="slots mt-3">${slots.map(s => `<button type="button" class="slot${S.pick === s.hora ? ' pick' : ''}" data-a="slot" data-t="${s.hora}" ${s.libre ? '' : 'disabled'}>${s.hora}</button>`).join('')}</div>`
                 : `<p class="text-body-secondary my-4">No hay horas disponibles este día.${S.admin ? ' Añade una franja abajo.' : ' Prueba con otro día.'}</p>`) +
             (S.admin ? adminBox() : '');
     }
 
-    const adminBox = () => `<hr><h3 class="h6">Franjas horarias del día</h3>
+    const adminBox = () => `<hr><h6>Franjas horarias del día</h6>
     <p class="small text-body-secondary">Por defecto, tramos de 15 minutos.</p>
     ${S.ranges.map((r, i) => `<div class="row g-2 mb-2 align-items-center" data-i="${i}">
       <div class="col"><input type="time" class="form-control form-control-sm" value="${r.from}" data-f="from" aria-label="Desde"></div>
@@ -86,11 +97,13 @@
     <button type="button" class="btn btn-primary btn-sm" data-a="saver">Guardar horario</button></div>`;
 
     const viewDone = () => `<div class="card text-center"><div class="card-body py-5"><div class="check">✓</div>
-    <h1 class="h4">Cita reservada</h1>
+    <h4>Cita reservada</h4>
     <p class="text-body-secondary">${esc(S.done.nombre)}, te esperamos el ${longDate(S.done.fecha)} a las ${S.done.hora}.<br>Trámite: ${esc(S.tramite.nombre)}</p>
     <button type="button" class="btn btn-primary" data-a="restart">Pedir otra cita</button></div></div>`;
 
-    const render = () => { app.innerHTML = S.done ? viewDone() : S.step === 'tramites' ? viewTramites() : viewCalendar(); };
+    const render = () => {
+        app.innerHTML = S.done ? viewDone() : S.step === 'tramites' ? viewTramites() : viewCalendar();
+    };
 
     /* ---------- datos ---------- */
     const loadMonth = async () => { S.avail = await Api.dias(S.y, S.m, S.tramite.duracionMinutos).catch(() => []); };

@@ -47,7 +47,12 @@ public class AccountController : Controller
     public async Task<IActionResult> Registro(string nombre, string email, string password, string confirmar)
     {
         var (nuevo, error) = await _usuarios.RegistrarAsync(nombre, email, password, confirmar);
-        if (error is not null) { ViewData["Error"] = error; ViewData["Nombre"] = nombre; ViewData["Email"] = email; return View(); }
+        if (error is not null) { 
+            ViewData["Error"] = error;
+            ViewData["Nombre"] = nombre; 
+            ViewData["Email"] = email; 
+            return View();
+        }
 
         await _audit.AuditarAsync(HttpContext, TipoEvento.Registro, nuevo is null ? "Correo ya registrado (sin cambios)" : "Cuenta creada",
             usuarioId: nuevo?.Id, email: (email ?? "").Trim().ToLowerInvariant());

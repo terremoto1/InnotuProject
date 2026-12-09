@@ -24,7 +24,7 @@ const UI = {
     el.querySelector('.toast-body').textContent = msg;
     document.getElementById('toasts').appendChild(el);
     el.addEventListener('hidden.bs.toast', () => el.remove());
-    new bootstrap.Toast(el, { delay: 3500 }).show();
+    new bootstrap.Toast(el, { delay: 2000 }).show();
   },
 
   /** Modal de confirmación. Devuelve una promesa con true/false. */

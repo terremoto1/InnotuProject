@@ -5,12 +5,18 @@
     let lista = [];
 
     function pintar() {
-        $('trBody').innerHTML = lista.map(t => `<tr>
-      <td>${UI.esc(t.nombre)}<div class="small text-body-secondary">${UI.esc(t.descripcion)}</div></td>
-      <td>${t.duracionMinutos} min</td>
-      <td>${t.activo ? '<span class="badge text-bg-success">Activo</span>' : '<span class="badge text-bg-secondary">Inactivo</span>'}</td>
-      <td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-edit="${t.id}">Editar</button>
-      <button class="btn btn-sm btn-outline-danger" data-del="${t.id}">Eliminar</button></td></tr>`).join('');
+        $('trBody').innerHTML = lista.map(t => `
+        <tr>
+              <td>${UI.esc(t.nombre)}
+                <div class="small text-body-secondary">${UI.esc(t.descripcion)}</div>
+              </td>
+              <td>${t.duracionMinutos} min</td>
+              <td>${t.activo ? '<span class="badge text-bg-success">Activo</span>' : '<span class="badge text-bg-secondary">Inactivo</span>'}</td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-secondary" data-edit="${t.id}">Editar</button>
+                <button class="btn btn-sm btn-outline-danger" data-del="${t.id}">Eliminar</button>
+              </td>
+        </tr>`).join('');
     }
 
     async function cargar() {
