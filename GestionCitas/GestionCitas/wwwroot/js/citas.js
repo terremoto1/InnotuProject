@@ -4,8 +4,8 @@
   const body = document.getElementById('citasBody');
   const vacio = document.getElementById('citasVacio');
   const filtro = document.getElementById('filtroFecha');
-  const n = new Date();
-  const hoy = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  const nDate = new Date();
+  const hoy = `${nDate.getFullYear()}-${String(nDate.getMonth() + 1).padStart(2, '0')}-${String(nDate.getDate()).padStart(2, '0')}`;
   const largo = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   function pintar(lista) {
@@ -24,8 +24,14 @@
   body.addEventListener('click', async e => {
     const b = e.target.closest('button[data-id]');
     if (!b || !await UI.confirm('Cancelar cita', '¿Seguro que quieres cancelar esta cita?', 'Sí, cancelar')) return;
-    try { await Api.cancelar(b.dataset.id); UI.toast('Cita cancelada'); cargar(); }
-    catch (err) { UI.toast(err.message, 'danger'); }
+      try {
+          await Api.cancelar(b.dataset.id);
+          UI.toast('Cita cancelada', 'danger');
+          cargar();
+      }
+      catch (err) {
+          UI.toast(err.message, 'danger');
+      }
   });
   if (filtro) filtro.addEventListener('change', cargar);
   cargar();
