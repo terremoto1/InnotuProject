@@ -67,6 +67,19 @@ El mapa funcional está en [FLOORPLAN.md](FLOORPLAN.md).
 
 Los errores API suelen usar `{ "error": "..." }`. La reserva está limitada a 5 peticiones por IP cada 10 minutos.
 
+## Cliente C# (GestionCitasClient)
+
+Biblioteca con `ApiService`, el equivalente en C# de `wwwroot/js/api.js`: un método tipado por endpoint y los mismos mensajes de error. Los fallos lanzan `ApiException` (con `StatusCode`).
+
+```csharp
+builder.Services.AddGestionCitasClient("https://tu-servidor");
+
+var slots = await api.SlotsAsync(new DateOnly(2026, 12, 15), tramiteId: 3);
+await api.GuardarRangosAsync(fecha, new[] { new RangoDto("09:00", "14:00", 15) }); // admin
+```
+
+Los endpoints de administración requieren la cookie de sesión: el `HttpClient` debe conservarla (`CookieContainer`).
+
 ## Solapes y concurrencia
 
 - Cada cita conserva hora de inicio y fin, calculadas con la duración del trámite al reservar.
